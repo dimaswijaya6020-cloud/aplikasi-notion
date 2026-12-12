@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Catatan Harian</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:light;--bg:#fff;--fg:#2f2f2c;--mut:#9a9a95;--line:#e7e7e4;--side:#f6f6f4;--hov:#ececE9;--acc:#0f766e}
+[data-theme=dark]{color-scheme:dark;--bg:#191919;--fg:#e8e8e5;--mut:#8a8a86;--line:#303030;--side:#212121;--hov:#2b2b2b;--acc:#5eead4}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 ui-sans-serif,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;transition:background .2s,color .2s}
+button{font:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+.ib{border:0;background:none;color:var(--fg);font-size:20px;width:40px;height:40px;border-radius:8px}
+.ib:active{background:var(--hov)}
+#prog{flex:1;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
+#bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+main{max-width:720px;margin:0 auto;padding:20px 16px calc(96px + env(safe-area-inset-bottom,0px))}
+#title{width:100%;border:0;outline:0;background:none;color:var(--fg);font-family:inherit;font-size:30px;font-weight:700;line-height:1.25;margin-bottom:12px}
+#title::placeholder{color:var(--mut)}
+.blk{display:flex;align-items:flex-start;gap:8px;padding:2px 0}
+.txt{flex:1;min-width:0;outline:0;padding:2px 0;white-space:pre-wrap;word-break:break-word}
+.txt:empty:before{content:attr(data-ph);color:var(--mut);pointer-events:none}
+.h1 .txt{font-size:26px;font-weight:700;line-height:1.3;margin-top:14px}
+.h2 .txt{font-size:20px;font-weight:600;margin-top:10px}
+.todo input{flex:none;width:20px;height:20px;margin:5px 0 0;accent-color:var(--acc)}
+.todo.done .txt{text-decoration:line-through;color:var(--mut)}
+.dot{flex:none;width:20px;text-align:center}
+.x{flex:none;border:0;background:none;color:var(--mut);opacity:.45;font-size:18px;width:28px;height:28px;border-radius:6px}
+.x:active{background:var(--hov)}
+hr{flex:1;border:0;border-top:1px solid var(--line);margin:14px 0}
+.tbox{flex:1;min-width:0;margin:6px 0}
+.tscroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+td{border:1px solid var(--line);padding:6px 10px;min-width:110px;outline:0;vertical-align:top;white-space:pre-wrap}
+td.th{background:var(--side);font-weight:600}
+td:focus{box-shadow:inset 0 0 0 2px var(--acc)}
+.tbar{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tbar button{border:1px solid var(--line);background:none;color:var(--mut);border-radius:6px;padding:3px 10px;font-size:13px}
+#tools{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+#tools button{flex:none;border:1px solid var(--line);background:var(--side);color:var(--fg);border-radius:8px;padding:8px 12px;font-size:14px}
+#ov{position:fixed;inset:0;background:#0006;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#dr{position:fixed;top:0;bottom:0;left:0;width:min(82vw,300px);background:var(--side);transform:translateX(-100%);transition:transform .2s;z-index:10;display:flex;flex-direction:column;gap:4px;padding:calc(12px + env(safe-area-inset-top,0px)) 8px 12px;overflow-y:auto}
+body.open #dr{transform:none}
+body.open #ov{opacity:1;pointer-events:auto}
+#dr h2{font-size:14px;margin:6px 10px;color:var(--mut);font-weight:600}
+.add{border:0;background:none;color:var(--fg);text-align:left;padding:10px;border-radius:8px}
+.add:active,.pg button.t:active{background:var(--hov)}
+.pg{display:flex;align-items:center;border-radius:8px}
+.pg.on{background:var(--hov)}
+.pg button.t{flex:1;min-width:0;border:0;background:none;color:var(--fg);text-align:left;padding:10px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+<header>
+  <button class="ib" id="menu" aria-label="Buka halaman">☰</button>
+  <div id="prog"><span id="pt"></span><div id="bar"><i></i></div></div>
+  <button class="ib" id="theme" aria-label="Ganti tema"></button>
+</header>
+<main>
+  <input id="title" placeholder="Tanpa judul" enterkeyhint="next">
+  <div id="editor"></div>
+</main>
+<nav id="tools"></nav>
+<div id="ov"></div>
+<aside id="dr">
+  <h2>Halaman</h2>
+  <button class="add" id="addDaily">☑ Checklist harian</button>
+  <button class="add" id="addPage">＋ Halaman baru</button>
+  <div id="list"></div>
+</aside>
+<script>
+const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9),LS='catatan_harian_v1';
+const PH={text:'Ketik sesuatu…',h1:'Judul besar',h2:'Sub judul',todo:'Tugas',bullet:'Daftar'};
+const TXT=['text','h1','h2','todo','bullet'];
+const mk=(type,text='')=>{const o={id:uid(),type,text,checked:false};if(type==='table')o.rows=[['Kolom 1','Kolom 2','Kolom 3'],['','',''],['','','']];return o};
+let S=null,active=null;
+try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
+if(!S||!S.pages||!S.pages.length){
+  S={theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',pages:[],cur:null};
+  S.pages.push({id:uid(),title:'Selamat datang',blocks:[mk('h2','Catatan ala Notion'),mk('text','Ketuk untuk menulis. Enter membuat baris baru; gunakan tombol di bawah untuk checklist, tabel, dan judul.'),mk('todo','Contoh tugas'),mk('table')]});
+  S.cur=S.pages[0].id;
+}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const page=()=>S.pages.find(p=>p.id===S.cur)||S.pages[0];
+const ce=el=>{try{el.contentEditable='plaintext-only'}catch(e){el.contentEditable='true'}};
+const closeDrawer=()=>document.body.classList.remove('open');
+
+function applyTheme(){
+  document.documentElement.dataset.theme=S.theme;
+  $('#theme').textContent=S.theme==='dark'?'☀️':'🌙';
+  $('meta[name=theme-color]').content=S.theme==='dark'?'#191919':'#ffffff';
+}
+function focusBlock(id){
+  const t=document.querySelector(`.blk[data-id="${id}"] .txt`);if(!t)return;
+  t.focus();const r=document.createRange();r.selectNodeContents(t);r.collapse(false);
+  const s=getSelection();s.removeAllRanges();s.addRange(r);
+}
+function insert(bl,afterId){
+  const a=page().blocks,i=a.findIndex(x=>x.id===afterId),pos=i<0?a.length:i+1;
+  a.splice(pos,0,bl);
+  if((bl.type==='table'||bl.type==='divider')&&a[pos+1]===undefined)a.push(mk('text'));
+  save();render();focusBlock(bl.id);
+}
+function removeBlock(id,focus=true){
+  const a=page().blocks,i=a.findIndex(x=>x.id===id);a.splice(i,1);
+  if(!a.length)a.push(mk('text'));
+  save();render();if(focus)focusBlock(a[Math.max(0,i-1)].id);
+}
+function convert(bl,type){bl.type=type;save();render();focusBlock(bl.id)}
+
+function tableEl(bl){
+  const box=document.createElement('div');box.className='tbox';
+  const sc=document.createElement('div');sc.className='tscroll';
+  const tb=document.createElement('table');
+  bl.rows.forEach((r,i)=>{const tr=tb.insertRow();r.forEach((v,j)=>{
+    const c=tr.insertCell();ce(c);c.textContent=v;if(!i)c.classList.add('th');
+    c.onfocus=()=>active=bl.id;
+    c.oninput=()=>{bl.rows[i][j]=c.textContent;save()};
+  })});
+  sc.appendChild(tb);box.appendChild(sc);
+  const bar=document.createElement('div');bar.className='tbar';
+  [['+ Baris',()=>bl.rows.push(bl.rows[0].map(()=>''))],
+   ['+ Kolom',()=>bl.rows.forEach((r,i)=>r.push(i?'':'Kolom '+(r.length+1)))],
+   ['− Baris',()=>{if(bl.rows.length>2)bl.rows.pop()}],
+   ['− Kolom',()=>{if(bl.rows[0].length>1)bl.rows.forEach(r=>r.pop())}]
+  ].forEach(([l,f])=>{const x=document.createElement('button');x.textContent=l;x.onclick=()=>{f();save();render()};bar.appendChild(x)});
+  box.appendChild(bar);return box;
+}
+function blockEl(bl){
+  const w=document.createElement('div');
+  w.className='blk '+bl.type+(bl.type==='todo'&&bl.checked?' done':'');w.dataset.id=bl.id;
+  if(bl.type==='divider')w.appendChild(document.createElement('hr'));
+  else if(bl.type==='table')w.appendChild(tableEl(bl));
+  else{
+    if(bl.type==='todo'){
+      const c=document.createElement('input');c.type='checkbox';c.checked=bl.checked;
+      c.onchange=()=>{bl.checked=c.checked;w.classList.toggle('done',c.checked);save();progress()};
+      w.appendChild(c);
+    }
+    if(bl.type==='bullet'){const d=document.createElement('span');d.className='dot';d.textContent='•';w.appendChild(d)}
+    const t=document.createElement('div');t.className='txt';ce(t);t.dataset.ph=PH[bl.type];t.textContent=bl.text;
+    t.oninput=()=>{bl.text=t.textContent;if(!bl.text)t.innerHTML='';save()};
+    t.onfocus=()=>active=bl.id;
+    t.addEventListener('beforeinput',e=>{
+      if(e.inputType==='insertParagraph'){
+        e.preventDefault();
+        if(!bl.text&&bl.type!=='text')convert(bl,'text');
+        else insert(mk(bl.type==='todo'||bl.type==='bullet'?bl.type:'text'),bl.id);
+      }else if(e.inputType==='deleteContentBackward'&&!t.textContent){
+        e.preventDefault();
+        if(bl.type!=='text')convert(bl,'text');
+        else if(page().blocks.length>1)removeBlock(bl.id);
+      }
+    });
+    w.appendChild(t);
+  }
+  const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','Hapus blok');
+  x.onclick=()=>removeBlock(bl.id,false);w.appendChild(x);
+  return w;
+}
+function progress(){
+  const t=page().blocks.filter(b=>b.type==='todo'),d=t.filter(b=>b.checked).length;
+  $('#pt').textContent=t.length?`${d}/${t.length} selesai`:'Catatan';
+  $('#bar').style.visibility=t.length?'visible':'hidden';
+  $('#bar i').style.width=t.length?(d/t.length*100)+'%':'0';
+}
+function renderDrawer(){
+  const l=$('#list');l.innerHTML='';
+  S.pages.forEach(p=>{
+    const d=document.createElement('div');d.className='pg'+(p.id===S.cur?' on':'');
+    const b=document.createElement('button');b.className='t';b.textContent='📄 '+(p.title||'Tanpa judul');
+    b.onclick=()=>{S.cur=p.id;save();render();closeDrawer()};
+    const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','Hapus halaman');
+    x.onclick=()=>{
+      if(!confirm('Hapus halaman ini?'))return;
+      S.pages=S.pages.filter(q=>q.id!==p.id);
+      if(!S.pages.length)S.pages.push({id:uid(),title:'',blocks:[mk('text')]});
+      if(S.cur===p.id)S.cur=S.pages[0].id;
+      save();render();
+    };
+    d.append(b,x);l.appendChild(d);
+  });
+}
+function render(){
+  const p=page();S.cur=p.id;$('#title').value=p.title;
+  const ed=$('#editor');ed.innerHTML='';p.blocks.forEach(b=>ed.appendChild(blockEl(b)));
+  renderDrawer();progress();
+}
+function newPage(daily){
+  const d=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const p=daily
+    ?{id:uid(),title:'Checklist '+d,blocks:[mk('h2','Prioritas hari ini'),mk('todo'),mk('todo'),mk('todo'),mk('h2','Catatan'),mk('text')]}
+    :{id:uid(),title:'',blocks:[mk('text')]};
+  S.pages.unshift(p);S.cur=p.id;save();render();closeDrawer();
+  if(!daily)$('#title').focus();
+}
+function addType(type){
+  const cur=page().blocks.find(x=>x.id===active);
+  if(cur&&!cur.text&&TXT.includes(cur.type)&&TXT.includes(type))return convert(cur,type);
+  insert(mk(type),cur?cur.id:null);
+}
+
+[['text','Aa Teks'],['h1','H1'],['h2','H2'],['todo','☑ Checklist'],['bullet','• Daftar'],['table','▦ Tabel'],['divider','— Garis']].forEach(([t,l])=>{
+  const b=document.createElement('button');b.textContent=l;
+  b.onmousedown=e=>e.preventDefault();b.onclick=()=>addType(t);$('#tools').appendChild(b);
+});
+$('#title').oninput=e=>{page().title=e.target.value;save();renderDrawer()};
+$('#title').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();focusBlock(page().blocks[0].id)}};
+$('#menu').onclick=()=>document.body.classList.add('open');
+$('#ov').onclick=closeDrawer;
+$('#addDaily').onclick=()=>newPage(true);
+$('#addPage').onclick=()=>newPage(false);
+$('#theme').onclick=()=>{S.theme=S.theme==='dark'?'light':'dark';save();applyTheme()};
+applyTheme();render();
+</script>
+</body>
+</html>
